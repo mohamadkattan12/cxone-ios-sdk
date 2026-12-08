@@ -1,0 +1,5 @@
+.build/
+.swiftpm/
+Example/*.xcodeproj/
+Example/CxoneExample/Config.local.json
+Example/CxoneExample/Info.plist

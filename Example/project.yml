@@ -1,0 +1,53 @@
+# Generate the Xcode project with `xcodegen generate` (the .xcodeproj is not committed).
+name: CxoneExample
+options:
+  bundleIdPrefix: ai.cxone.sdk
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  Cxone:
+    path: ..
+targets:
+  CxoneExample:
+    type: application
+    platform: iOS
+    sources:
+      - path: CxoneExample
+        excludes: [Config.local.json, Config.example.json, Info.plist]
+      # Gitignored local config (widget token, test identity). Create it before generating:
+      # cp CxoneExample/Config.example.json CxoneExample/Config.local.json
+      - path: CxoneExample/Config.local.json
+        buildPhase: resources
+    dependencies:
+      - package: Cxone
+    info:
+      path: CxoneExample/Info.plist
+      properties:
+        CFBundleDisplayName: CXONE Example
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        CFBundleLocalizations: [en, ar]
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.cxone.sdk.example
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets:
+        - CxoneExampleTests
+  # Runs the package tests inside the app, so Keychain tests run on iOS too.
+  CxoneExampleTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ../Tests/CxoneTests
+    dependencies:
+      - target: CxoneExample
+      - package: Cxone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.cxone.sdk.example.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.9"

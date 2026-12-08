@@ -1,0 +1,4 @@
+"chat.title" = "Chat";
+"chat.close" = "Close";
+"chat.retry" = "Try again";
+"chat.loadError" = "Chat couldn't load. Check your connection and try again.";

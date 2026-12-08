@@ -1,0 +1,7 @@
+{
+  "widgetToken": "YOUR_WIDGET_TOKEN",
+  "hostOrigin": "https://your-site.example",
+  "userId": "user-123",
+  "identityHash": "hex HMAC-SHA256 of userId, computed by your backend",
+  "name": "Test User"
+}
