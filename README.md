@@ -127,7 +127,21 @@ tells CXONE the chat is hidden, so replies are notified instead (below).
 
 ## Notifications
 
-CXONE does not send push notifications itself: it calls **your server** with the outbound webhook
+**Sent by CXONE.** Add your APNs key (.p8, Key ID, Team ID, bundle ID) in CXONE (Settings > Live
+chat > your widget > Install > Mobile push notifications), then register the device token:
+
+```swift
+func application(_ application: UIApplication,
+                 didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    Cxone.registerPushToken(deviceToken)
+}
+```
+
+CXONE pushes agent replies to signed-in users (`identify` with a signed `userId`) whose chat is
+not open, with a `cxone` object in the payload, so the tap handling below works unchanged.
+`Cxone.logout()` stops pushes for that user on the device.
+
+**Or through your server:** CXONE calls **your server** with the outbound webhook
 event `webchat.agent_reply` (CXONE Settings → Webhooks) for identified users of native apps whose
 chat is not open. Your server sends the push with your own APNs key. Include a `cxone` object in
 the push payload, for example:

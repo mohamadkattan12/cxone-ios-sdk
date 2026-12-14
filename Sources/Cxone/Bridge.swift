@@ -12,6 +12,8 @@ final class Bridge {
     var onReady: () -> Void = {}
     var onClose: () -> Void = {}
     var onUnreadChange: (Int) -> Void = { _ in }
+    /// Called with (visitorToken, pushToken) when the push token should be (re)registered.
+    var onPushRegister: (String, String) -> Void = { _, _ in }
 
     private(set) var isReady = false
     private(set) var isOpen = false
@@ -19,6 +21,8 @@ final class Bridge {
     private(set) var primaryColor: String?
     private var pending: [String] = []
     private var identifyMessage: String?
+    private(set) var pushToken: String?
+    private var sessionReady = false
 
     init(widgetBase: URL, store: VisitorStore) {
         self.widgetBase = widgetBase
@@ -44,6 +48,8 @@ final class Bridge {
             primaryColor = color
         case .session(let token):
             store.token = token // the server may have minted a different token
+            sessionReady = true
+            registerPush()
         case .unreadCount(let count):
             setUnread(count)
         case .close:
@@ -72,8 +78,20 @@ final class Bridge {
         if isReady { deliver(visibility(open)) }
     }
 
+    /// Stored, and registered now if the widget session exists, else on the next `session`.
+    func setPushToken(_ token: String) {
+        pushToken = token
+        if sessionReady { registerPush() }
+    }
+
+    private func registerPush() {
+        guard let pushToken, let visitor = store.token else { return }
+        onPushRegister(visitor, pushToken)
+    }
+
     func frameWillReload(clearUser: Bool) {
         isReady = false
+        sessionReady = false
         guard clearUser else { return }
         identifyMessage = nil
         pending.removeAll()

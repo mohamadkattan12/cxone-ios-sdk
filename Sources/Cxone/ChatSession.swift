@@ -40,6 +40,9 @@ final class ChatSession: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
         bridge.onReady = { [weak self] in self?.host?.render() }
         bridge.onClose = { [weak self] in self?.host?.close() }
         bridge.onUnreadChange = { Cxone.unreadCountChanged($0) }
+        bridge.onPushRegister = { [weak self] visitor, token in
+            self?.post("/widget/push-devices", visitor: visitor, body: ["token": token, "platform": "IOS"])
+        }
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(didEnterBackground),
@@ -66,9 +69,30 @@ final class ChatSession: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
     }
 
     func logout() {
+        // The old user must stop receiving pushes on this device.
+        if let token = bridge.pushToken, let visitor = bridge.store.token {
+            post("/widget/push-devices/unregister", visitor: visitor, body: ["token": token])
+        }
         bridge.store.token = nil
         bridge.frameWillReload(clearUser: true)
         load()
+    }
+
+    private func post(_ path: String, visitor: String, body: [String: String]) {
+        var request = URLRequest(url: apiBase.appendingPathComponent(path))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 10
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(widgetToken, forHTTPHeaderField: "x-widget-token")
+        request.setValue(visitor, forHTTPHeaderField: "x-visitor-token")
+        if let hostOrigin { request.setValue(hostOrigin, forHTTPHeaderField: "x-host-origin") }
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        URLSession.shared.dataTask(with: request) { _, response, error in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if error != nil || !(200..<300).contains(status) {
+                log.error("\(path, privacy: .public) failed: HTTP \(status)")
+            }
+        }.resume()
     }
 
     func tearDown() {

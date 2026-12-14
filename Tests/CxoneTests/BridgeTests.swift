@@ -126,6 +126,21 @@ final class BridgeTests: XCTestCase {
         ])
     }
 
+    func testPushTokenWaitsForSessionThenRegistersWithServerToken() throws {
+        try requireKeychain()
+        var calls: [[String]] = []
+        bridge.onPushRegister = { calls.append([$0, $1]) }
+        bridge.setPushToken("apns-1")
+        XCTAssertTrue(calls.isEmpty)
+        XCTAssertTrue(fromWidget(#"chatsdk:session:{"visitorToken":"server"}"#))
+        XCTAssertEqual(calls, [["server", "apns-1"]])
+        bridge.frameWillReload(clearUser: true)
+        bridge.setPushToken("apns-1") // held until the reloaded frame's session
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertTrue(fromWidget(#"chatsdk:session:{"visitorToken":"v2"}"#))
+        XCTAssertEqual(calls.last, ["v2", "apns-1"])
+    }
+
     func testFrameURL() {
         let url = Bridge.frameURL(widgetBase: base, widgetToken: "a+b/c=", visitorToken: "vt-1",
                                   apiBase: URL(string: "https://api.cxone.ai")!, language: "ar",

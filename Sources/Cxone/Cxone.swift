@@ -64,6 +64,19 @@ public enum Cxone {
         send(WireMessage.encode("send-message", ["text": text])!)
     }
 
+    /// Registers the APNs device token (from `didRegisterForRemoteNotificationsWithDeviceToken`) so
+    /// CXONE can push agent replies while the chat is closed. Needs APNs credentials on the widget
+    /// (Settings > Live chat) and reaches the user after a signed `identify`.
+    public static func registerPushToken(_ deviceToken: Data) {
+        registerPushToken(deviceToken.map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// Same, for an FCM registration token when the widget has no APNs key (FCM delivers to iOS).
+    public static func registerPushToken(_ token: String) {
+        guard let session, !token.isEmpty else { return warnNotConfigured() }
+        session.bridge.setPushToken(token)
+    }
+
     /// Forgets the visitor on this device (Keychain token, identity) and starts a fresh anonymous session.
     public static func logout() {
         session?.logout()
